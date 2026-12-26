@@ -627,6 +627,65 @@ struct WorkspaceLayoutTests {
     }
 
     @Test
+    func verticalFocusSkipsEntirelyClosedMiddleLaneAndRemembersPanes() {
+        var state = WorkspaceState(columns: [
+            WorkspaceColumn(rows: [
+                WorkspaceRow(title: "A1"),
+                WorkspaceRow(title: "A2"),
+                WorkspaceRow(title: "A3")
+            ]),
+            WorkspaceColumn(rows: [
+                WorkspaceRow(title: "B1", laneIndex: 0),
+                WorkspaceRow(title: "B3", laneIndex: 2)
+            ])
+        ])
+        let upperColumnID = state.columns[1].id
+        let upperRowID = state.columns[1].rows[0].id
+        let lowerColumnID = state.columns[1].id
+        let lowerRowID = state.columns[1].rows[1].id
+
+        state.perform(.focusNextColumn)
+        state.perform(.focusRowDown)
+        state.perform(.focusRowDown)
+        state.perform(.focusNextColumn)
+        state.perform(.focusRowUp)
+        #expect(state.activeRowIndex == 1)
+        state.perform(.closeActivePane)
+
+        #expect(state.columns(forRowIndex: 1).isEmpty)
+        #expect(state.columns[1].row(atLaneIndex: 2)?.id == lowerRowID)
+        #expect(state.focus == WorkspaceFocus(columnID: upperColumnID, rowID: upperRowID))
+
+        state.perform(.focusRowDown)
+        #expect(state.activeRowIndex == 2)
+        #expect(state.focus == WorkspaceFocus(columnID: lowerColumnID, rowID: lowerRowID))
+        state.perform(.focusRowDown)
+        #expect(state.focus.rowID == lowerRowID)
+
+        state.perform(.focusRowUp)
+        #expect(state.activeRowIndex == 0)
+        #expect(state.focus == WorkspaceFocus(columnID: upperColumnID, rowID: upperRowID))
+        state.perform(.focusRowUp)
+        #expect(state.focus.rowID == upperRowID)
+    }
+
+    @Test
+    func verticalFocusSkipsMultipleEmptyLanes() {
+        var state = WorkspaceState(columns: [
+            WorkspaceColumn(rows: [
+                WorkspaceRow(title: "First", laneIndex: 0),
+                WorkspaceRow(title: "Last", laneIndex: 3)
+            ])
+        ])
+
+        state.perform(.focusRowDown)
+        #expect(state.activeRowIndex == 3)
+        state.focusRowIndex(3)
+        state.perform(.focusRowUp)
+        #expect(state.activeRowIndex == 0)
+    }
+
+    @Test
     func closingPaneDoesNotPromoteLowerRowsIntoItsLane() {
         var state = WorkspaceState(columns: [
             WorkspaceColumn(rows: [
