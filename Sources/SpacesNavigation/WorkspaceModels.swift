@@ -171,13 +171,17 @@ public struct WorkspaceState: Hashable, Sendable {
     }
 
     public mutating func focusRowUp() {
-        let newIndex = max(0, activeRowIndex - 1)
-        focusRow(at: newIndex)
+        let rowIndex = activeRowIndex
+        guard let target = columns.flatMap(\.rows).lazy.map(\.laneIndex)
+            .filter({ $0 < rowIndex }).max() else { return }
+        focusRow(at: target)
     }
 
     public mutating func focusRowDown() {
-        let newIndex = min(maxRowCount - 1, activeRowIndex + 1)
-        focusRow(at: newIndex)
+        let rowIndex = activeRowIndex
+        guard let target = columns.flatMap(\.rows).lazy.map(\.laneIndex)
+            .filter({ $0 > rowIndex }).min() else { return }
+        focusRow(at: target)
     }
 
     public mutating func moveActiveColumnLeft() {
